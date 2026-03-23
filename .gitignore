@@ -17,3 +17,10 @@ logs/
 # OS
 .DS_Store
 Thumbs.db
+
+# ML files
+ml-service/data/
+ml-service/model/model/*.pkl
+
+# Windows junk
+*.lnk
