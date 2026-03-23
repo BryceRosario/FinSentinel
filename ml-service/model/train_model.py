@@ -4,67 +4,93 @@ import xgboost as xgb
 import shap
 import pickle
 import os
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
 
 # Ensure model folder exists
 os.makedirs("model", exist_ok=True)
 
 # -------------------------------
-# 🔹 1. Generate Synthetic Dataset
+# 🔹 1. LOAD DATASET (KAGGLE OR FALLBACK)
 # -------------------------------
 
-np.random.seed(42)
+try:
+    print("📊 Loading Kaggle dataset...")
+    df = pd.read_csv("data/creditcard.csv")
 
-n_samples = 500
+    # Reduce size for faster training
+    df = df.sample(20000, random_state=42)
 
-data = pd.DataFrame({
-    "amount": np.random.randint(10, 10000, n_samples),
-    "location_risk": np.random.uniform(0, 1, n_samples),
-    "device_trust": np.random.uniform(0, 1, n_samples),
-})
+    # Features & target
+    X = df.drop("Class", axis=1)
+    y = df["Class"]
 
-# Fraud logic (realistic pattern)
-data["is_fraud"] = (
-    (data["amount"] > 5000) &
-    (data["location_risk"] > 0.7) &
-    (data["device_trust"] < 0.3)
-).astype(int)
+    # Scale Amount
+    scaler = StandardScaler()
+    X["Amount"] = scaler.fit_transform(X[["Amount"]])
 
-print("✅ Dataset created")
-print(data.head())
+    print("✅ Kaggle dataset loaded")
+
+except Exception as e:
+    print("⚠️ Kaggle dataset not found, using synthetic data...")
+    
+    # -------------------------------
+    # 🔹 FALLBACK SYNTHETIC DATA
+    # -------------------------------
+    np.random.seed(42)
+    n_samples = 500
+
+    df = pd.DataFrame({
+        "amount": np.random.randint(10, 10000, n_samples),
+        "location_risk": np.random.uniform(0, 1, n_samples),
+        "device_trust": np.random.uniform(0, 1, n_samples),
+    })
+
+    df["is_fraud"] = (
+        (df["amount"] > 5000) &
+        (df["location_risk"] > 0.7) &
+        (df["device_trust"] < 0.3)
+    ).astype(int)
+
+    X = df.drop("is_fraud", axis=1)
+    y = df["is_fraud"]
+
+    print("✅ Synthetic dataset created")
 
 # -------------------------------
-# 🔹 2. Split Features & Target
+# 🔹 2. TRAIN TEST SPLIT
 # -------------------------------
 
-X = data.drop("is_fraud", axis=1)
-y = data["is_fraud"]
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
 
 # -------------------------------
-# 🔹 3. Train XGBoost Model
+# 🔹 3. TRAIN MODEL
 # -------------------------------
 
 model = xgb.XGBClassifier(
     n_estimators=100,
-    max_depth=4,
+    max_depth=5,
     learning_rate=0.1,
     use_label_encoder=False,
     eval_metric='logloss'
 )
 
-model.fit(X, y)
+model.fit(X_train, y_train)
 
 print("✅ Model trained")
 
 # -------------------------------
-# 🔹 4. Create SHAP Explainer
+# 🔹 4. SHAP EXPLAINER
 # -------------------------------
 
-explainer = shap.Explainer(model, X)
+explainer = shap.Explainer(model, X_train)
 
 print("✅ SHAP explainer created")
 
 # -------------------------------
-# 🔹 5. Save Model & Explainer
+# 🔹 5. SAVE MODEL
 # -------------------------------
 
 with open("model/model.pkl", "wb") as f:

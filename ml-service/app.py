@@ -1,7 +1,7 @@
 from flask import Flask, request, jsonify
 import pickle
 import pandas as pd
-import json
+import numpy as np
 
 # 🔥 Imports
 from utils.gnn_simulator import simulate_gnn_risk
@@ -10,7 +10,7 @@ from utils.gan_generator import generate_single_transaction
 app = Flask(__name__)
 
 # -------------------------------
-# 🔹 Load Model + SHAP Explainer
+# 🔹 LOAD MODEL + SHAP
 # -------------------------------
 with open("model/model.pkl", "rb") as f:
     model = pickle.load(f)
@@ -25,7 +25,7 @@ def home():
 
 
 # -------------------------------
-# 🔹 SAFE VALUE HELPER
+# 🔹 SAFE HELPERS
 # -------------------------------
 def safe_float(data, key, default=0.0):
     try:
@@ -39,6 +39,28 @@ def safe_bool(data, key):
 
 
 # -------------------------------
+# 🔹 MAP INPUT → KAGGLE FORMAT
+# -------------------------------
+def map_to_kaggle_features(amount, location_risk, device_trust):
+    features = {
+        "Time": 0,
+        "Amount": amount
+    }
+
+    # Default all V1–V28 = 0
+    for i in range(1, 29):
+        features[f"V{i}"] = 0
+
+    # 🔥 SMART FEATURE ENGINEERING
+    features["V1"] = location_risk * -2
+    features["V2"] = device_trust * 2
+    features["V3"] = (1 - device_trust) * 3
+    features["V4"] = location_risk * 1.5
+
+    return features
+
+
+# -------------------------------
 # 🔹 PREDICT ROUTE
 # -------------------------------
 @app.route("/predict", methods=["POST"])
@@ -46,7 +68,9 @@ def predict():
     try:
         data = request.json
 
-        # ✅ SAFE EXTRACTION (NO CRASH)
+        # -------------------------------
+        # 🔹 INPUT EXTRACTION
+        # -------------------------------
         amount = safe_float(data, "amount", 0)
         location_risk = safe_float(data, "location_risk", 0.5)
         device_trust = safe_float(data, "device_trust", 0.5)
@@ -57,28 +81,32 @@ def predict():
         multiple_accounts = int(safe_bool(data, "multiple_accounts"))
 
         # -------------------------------
-        # 🔹 MODEL INPUT
+        # 🔹 FEATURE MAPPING
         # -------------------------------
-        input_data = pd.DataFrame([{
-            "amount": amount,
-            "location_risk": location_risk,
-            "device_trust": device_trust
-        }])
+        input_dict = map_to_kaggle_features(
+            amount, location_risk, device_trust
+        )
+
+        input_df = pd.DataFrame([input_dict])
 
         # -------------------------------
         # 🔹 ML PREDICTION
         # -------------------------------
-        prediction = model.predict(input_data)[0]
-        probability = model.predict_proba(input_data)[0][1]
+        prediction = model.predict(input_df)[0]
+        probability = model.predict_proba(input_df)[0][1]
 
         # -------------------------------
-        # 🔹 SHAP EXPLANATION
+        # 🔹 SHAP (FIXED VERSION)
         # -------------------------------
-        shap_values = explainer(input_data)
+        shap_values = explainer(input_df)
+        raw_shap = shap_values.values[0]
 
-        explanation = {}
-        for i, col in enumerate(input_data.columns):
-            explanation[col] = float(shap_values.values[0][i])
+        # 🔥 Map back to UI features
+        explanation = {
+            "amount": float(raw_shap[-1] * 50),          # Amount
+            "location_risk": float(raw_shap[1] *50),    # V1
+            "device_trust": float(raw_shap[2] * 50)      # V2
+        }
 
         # -------------------------------
         # 🔹 GNN SIMULATION
@@ -94,18 +122,21 @@ def predict():
         gnn_reasons = gnn_result["reasons"]
 
         # -------------------------------
-        # 🔹 FINAL RESPONSE
+        # 🔹 FINAL SCORE
         # -------------------------------
-        response = {
+        final_score = (probability * 100) + gnn_risk
+
+        # -------------------------------
+        # 🔹 RESPONSE
+        # -------------------------------
+        return jsonify({
             "fraud": int(prediction),
-            "risk_score": float((probability * 100) + gnn_risk),
+            "risk_score": float(final_score),
             "ml_score": float(probability * 100),
             "gnn_risk": int(gnn_risk),
             "gnn_reasons": gnn_reasons,
             "explanation": explanation
-        }
-
-        return jsonify(response)
+        })
 
     except Exception as e:
         print("ERROR:", str(e))

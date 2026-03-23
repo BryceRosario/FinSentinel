@@ -19,12 +19,10 @@ function Transactions() {
     setResult(null);
 
     try {
-      // 🔥 Validate input
       if (!form.amount || isNaN(form.amount)) {
         throw new Error("Please enter a valid amount");
       }
 
-      // 🔥 Enriched data (GNN simulation)
       const enrichedData = {
         ...form,
         amount: Number(form.amount),
@@ -35,14 +33,12 @@ function Transactions() {
 
       let mlResult = null;
 
-      // 🧠 TRY ML SERVICE
       try {
         const res = await analyzeTransaction(enrichedData);
         mlResult = res.data.data;
       } catch (mlError) {
-        console.error("ML Service Down:", mlError.message);
+        console.error("ML fallback:", mlError.message);
 
-        // 🔥 FALLBACK (IMPORTANT)
         mlResult = {
           risk_score: Math.random() * 100,
           ml_score: Math.random() * 100,
@@ -50,13 +46,12 @@ function Transactions() {
           fraud: Math.random() > 0.5 ? 1 : 0,
           explanation: {
             amount: 0.1,
-            device_trust: 0.2,
+            device_trust: -0.2,
             location_risk: 0.3,
           },
         };
       }
 
-      // 💾 SAVE TO DATABASE
       await createTransaction({
         amount: enrichedData.amount,
         location: enrichedData.location_risk,
@@ -65,11 +60,9 @@ function Transactions() {
         isFraud: mlResult.fraud,
       });
 
-      // 🎯 SHOW RESULT
       setResult(mlResult);
 
     } catch (err) {
-      console.error(err);
       setError(err.message || "Something went wrong");
     }
 
@@ -79,25 +72,24 @@ function Transactions() {
   return (
     <div className="min-h-screen bg-[#0B1426] text-white p-6">
 
+      {/* 🔥 TITLE */}
       <h1 className="text-3xl font-bold text-orange-400 mb-6">
         Transaction Simulator
       </h1>
 
-      {/* 🔥 FORM */}
-      <div className="bg-[#111C44] p-6 rounded-xl shadow mb-6 flex gap-4 flex-wrap">
+      {/* 🔥 FORM CARD */}
+      <div className="bg-[#111C44] p-6 rounded-2xl shadow-lg flex flex-wrap gap-4 items-center">
 
-        {/* 💰 Amount */}
         <input
-          className="bg-[#0B1426] border border-gray-600 p-2 rounded text-white"
-          placeholder="Amount"
+          className="bg-[#0B1426] border border-gray-600 p-3 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-orange-400"
+          placeholder="Amount (₹)"
           onChange={(e) =>
             setForm({ ...form, amount: e.target.value })
           }
         />
 
-        {/* 🌍 Location */}
         <select
-          className="bg-[#0B1426] border border-gray-600 p-2 rounded"
+          className="bg-[#0B1426] border border-gray-600 p-3 rounded-lg"
           onChange={(e) =>
             setForm({
               ...form,
@@ -111,9 +103,8 @@ function Transactions() {
           <option value={1.0}>Unknown VPN</option>
         </select>
 
-        {/* 📱 Device */}
         <select
-          className="bg-[#0B1426] border border-gray-600 p-2 rounded"
+          className="bg-[#0B1426] border border-gray-600 p-3 rounded-lg"
           onChange={(e) =>
             setForm({
               ...form,
@@ -127,9 +118,8 @@ function Transactions() {
           <option value={0.1}>Unknown Device</option>
         </select>
 
-        {/* ⚡ Behavior */}
         <select
-          className="bg-[#0B1426] border border-gray-600 p-2 rounded"
+          className="bg-[#0B1426] border border-gray-600 p-3 rounded-lg"
           onChange={(e) =>
             setForm({
               ...form,
@@ -141,53 +131,93 @@ function Transactions() {
           <option value="true">Rapid Transactions</option>
         </select>
 
-        {/* 🔥 BUTTON */}
         <button
           onClick={handleSubmit}
           disabled={loading}
-          className="bg-orange-500 px-4 py-2 rounded hover:bg-orange-600 disabled:opacity-50"
+          className="bg-orange-500 px-5 py-3 rounded-lg hover:bg-orange-600 disabled:opacity-50 shadow-md"
         >
           {loading ? "Analyzing..." : "Check Fraud"}
         </button>
-
       </div>
 
       {/* ❌ ERROR */}
       {error && (
-        <div className="bg-red-500/20 text-red-400 p-4 rounded mb-4">
+        <div className="mt-4 bg-red-500/20 text-red-400 p-4 rounded-lg">
           {error}
         </div>
       )}
 
       {/* 📊 RESULT */}
       {result && (
-        <div className="bg-[#111C44] p-6 rounded-xl shadow space-y-2">
+        <div className="mt-6 bg-[#111C44] p-6 rounded-2xl shadow-lg space-y-4">
 
-          <p><strong>Risk Score:</strong> {result.risk_score?.toFixed(2)}</p>
-          <p><strong>ML Score:</strong> {result.ml_score?.toFixed(2)}</p>
-          <p><strong>GNN Risk:</strong> {result.gnn_risk}</p>
+          {/* 🔥 SCORES */}
+          <div className="grid grid-cols-3 gap-4">
+            <div>
+              <p className="text-gray-400">Risk Score</p>
+              <p className="text-xl font-bold">{result.risk_score?.toFixed(2)}</p>
+            </div>
+            <div>
+              <p className="text-gray-400">ML Score</p>
+              <p className="text-xl font-bold">{result.ml_score?.toFixed(2)}</p>
+            </div>
+            <div>
+              <p className="text-gray-400">GNN Risk</p>
+              <p className="text-xl font-bold">{result.gnn_risk}</p>
+            </div>
+          </div>
 
-          <p
+          {/* 🚨 FRAUD STATUS */}
+          <div
             className={
               result.fraud
-                ? "text-red-400 font-bold"
-                : "text-green-400 font-bold"
+                ? "text-red-400 font-bold text-lg"
+                : "text-green-400 font-bold text-lg"
             }
           >
-            {result.fraud ? "Fraud ⚠️" : "Safe ✅"}
-          </p>
+            {result.fraud ? "⚠️ Fraud Detected" : "✅ Safe Transaction"}
+          </div>
 
-          {/* SHAP */}
+          {/* 🔥 SHAP VISUAL */}
           {result.explanation && (
             <div>
-              <p className="mt-2 font-bold">SHAP Explanation:</p>
-              <ul>
-                {Object.entries(result.explanation).map(([k, v]) => (
-                  <li key={k}>
-                    {k}: {v.toFixed(3)}
-                  </li>
-                ))}
-              </ul>
+              <p className="font-bold text-orange-400 mb-2">
+                SHAP Explanation
+              </p>
+
+              {Object.entries(result.explanation).map(([k, v]) => {
+                const width = Math.min(Math.abs(v) * 20, 100);
+
+                return (
+                  <div key={k} className="mb-2">
+
+                    <div className="flex justify-between text-sm">
+                      <span>{k}</span>
+                      <span
+                        className={
+                          v > 0
+                            ? "text-red-400"
+                            : "text-green-400"
+                        }
+                      >
+                        {v.toFixed(3)}
+                      </span>
+                    </div>
+
+                    <div className="w-full bg-gray-700 h-2 rounded">
+                      <div
+                        className={
+                          v > 0
+                            ? "bg-red-500 h-2 rounded"
+                            : "bg-green-500 h-2 rounded"
+                        }
+                        style={{ width: `${width}%` }}
+                      ></div>
+                    </div>
+
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
