@@ -1,25 +1,43 @@
-import Navbar from "../common/Navbar";
+import Navbar from "./Navbar";
+import { Outlet } from "react-router-dom";
 
-function Layout({ children }) {
+function Layout() {
   return (
-    <div className="flex min-h-screen bg-[#0B1426] text-white">
-
+    <div
+      className="flex min-h-screen"
+      style={{ background: "linear-gradient(135deg, #060d1a 0%, #0b1426 60%, #080f1e 100%)" }}
+    >
       {/* Sidebar */}
-      <div className="w-64 bg-[#0A0F2C] p-6 border-r border-gray-800">
+      <Navbar />
 
-        <h1 className="text-2xl font-bold text-orange-400 mb-10">
-          FinSentinel
-        </h1>
+      {/* Main Content */}
+      <main
+        className="flex-1 ml-64 min-h-screen overflow-y-auto"
+        style={{ background: "transparent" }}
+      >
+        {/* Subtle grid overlay */}
+        <div
+          className="fixed inset-0 ml-64 pointer-events-none z-0"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(249,115,22,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(249,115,22,0.03) 1px, transparent 1px)",
+            backgroundSize: "40px 40px",
+          }}
+        />
 
-        <Navbar />
+        {/* Ambient glow top-right */}
+        <div
+          className="fixed top-0 right-0 w-96 h-96 pointer-events-none z-0"
+          style={{
+            background:
+              "radial-gradient(circle at 80% 10%, rgba(249,115,22,0.07) 0%, transparent 60%)",
+          }}
+        />
 
-      </div>
-
-      {/* Content */}
-      <div className="flex-1 p-8">
-        {children}
-      </div>
-
+        <div className="relative z-10">
+          <Outlet />
+        </div>
+      </main>
     </div>
   );
 }

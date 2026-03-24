@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 
 import Layout from "./components/layout/Layout";
 
@@ -13,33 +13,24 @@ function App() {
 
   return (
     <Router>
-
       <Routes>
 
-        {/* 🔐 PUBLIC ROUTES */}
+        {/* PUBLIC ROUTES */}
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
 
-        {/* 🔒 PROTECTED APP */}
-        <Route
-          path="/*"
-          element={
-            isLoggedIn ? (
-              <Layout>
-                <Routes>
-                  <Route path="/" element={<Home />} />
-                  <Route path="/dashboard" element={<Dashboard />} />
-                  <Route path="/transactions" element={<Transactions />} />
-                </Routes>
-              </Layout>
-            ) : (
-              <Login />
-            )
-          }
-        />
+        {/* PROTECTED ROUTES — wrapped in Layout */}
+        {isLoggedIn ? (
+          <Route element={<Layout />}>
+            <Route path="/" element={<Home />} />
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/transactions" element={<Transactions />} />
+          </Route>
+        ) : (
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        )}
 
       </Routes>
-
     </Router>
   );
 }

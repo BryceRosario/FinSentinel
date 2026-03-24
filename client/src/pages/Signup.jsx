@@ -1,12 +1,21 @@
 import { useState } from "react";
 import { signupUser } from "../services/api";
 import { useNavigate, Link } from "react-router-dom";
+import {
+  RiShieldFlashFill,
+  RiMailFill,
+  RiLockPasswordFill,
+  RiUserFill,
+  RiLoader4Line,
+} from "react-icons/ri";
 
 function Signup() {
   const [form, setForm] = useState({});
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
   const handleSignup = async () => {
+    setLoading(true);
     try {
       await signupUser(form);
       alert("Signup successful!");
@@ -14,50 +23,151 @@ function Signup() {
     } catch (err) {
       alert("Signup failed");
     }
+    setLoading(false);
   };
 
+  const inputClass =
+    "w-full py-3.5 rounded-xl text-sm font-medium text-white placeholder-gray-600 transition-all duration-200 focus:outline-none";
+  const inputStyle = {
+    background: "rgba(255,255,255,0.05)",
+    border: "1px solid rgba(255,255,255,0.08)",
+  };
+  const focusStyle = {
+    border: "1px solid rgba(249,115,22,0.5)",
+    boxShadow: "0 0 15px rgba(249,115,22,0.08)",
+  };
+  const blurStyle = { border: "1px solid rgba(255,255,255,0.08)", boxShadow: "none" };
+
   return (
-    <div className="flex items-center justify-center min-h-screen bg-[#0B1426] text-white">
+    <div
+      className="flex items-center justify-center min-h-screen text-white relative overflow-hidden"
+      style={{ background: "linear-gradient(135deg, #060d1a 0%, #0b1426 60%, #080f1e 100%)" }}
+    >
+      {/* Background glows */}
+      <div
+        className="absolute top-1/3 right-1/4 w-96 h-96 rounded-full pointer-events-none"
+        style={{
+          background: "radial-gradient(circle, rgba(236,72,153,0.05) 0%, transparent 70%)",
+          transform: "translate(50%,-50%)",
+        }}
+      />
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          backgroundImage:
+            "linear-gradient(rgba(249,115,22,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(249,115,22,0.03) 1px, transparent 1px)",
+          backgroundSize: "40px 40px",
+        }}
+      />
 
-      <div className="bg-[#111C44] p-8 rounded-2xl shadow-lg w-80">
+      <div className="relative w-full max-w-sm mx-4">
+        {/* Logo */}
+        <div className="text-center mb-8">
+          <div
+            className="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4"
+            style={{
+              background: "linear-gradient(135deg, #f97316, #ec4899)",
+              boxShadow: "0 0 30px rgba(249,115,22,0.4)",
+            }}
+          >
+            <RiShieldFlashFill className="text-white text-2xl" />
+          </div>
+          <h1
+            className="text-2xl font-black"
+            style={{
+              background: "linear-gradient(90deg, #fb923c, #f472b6)",
+              WebkitBackgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+            }}
+          >
+            FinSentinel
+          </h1>
+          <p className="text-gray-600 text-xs mt-1 tracking-widest uppercase">
+            AI Fraud Defense Platform
+          </p>
+        </div>
 
-        <h2 className="text-2xl font-bold mb-6 text-orange-400 text-center">
-          Create Account
-        </h2>
-
-        <input
-          placeholder="Name"
-          onChange={(e) => setForm({ ...form, name: e.target.value })}
-          className="mb-3 p-2 w-full rounded bg-gray-800"
-        />
-
-        <input
-          placeholder="Email"
-          onChange={(e) => setForm({ ...form, email: e.target.value })}
-          className="mb-3 p-2 w-full rounded bg-gray-800"
-        />
-
-        <input
-          type="password"
-          placeholder="Password"
-          onChange={(e) => setForm({ ...form, password: e.target.value })}
-          className="mb-4 p-2 w-full rounded bg-gray-800"
-        />
-
-        <button
-          onClick={handleSignup}
-          className="bg-orange-500 w-full py-2 rounded hover:bg-orange-600"
+        {/* Card */}
+        <div
+          className="p-8 rounded-3xl"
+          style={{
+            background: "rgba(255,255,255,0.03)",
+            border: "1px solid rgba(255,255,255,0.08)",
+            backdropFilter: "blur(24px)",
+            boxShadow: "0 25px 60px rgba(0,0,0,0.5), 0 0 40px rgba(249,115,22,0.04)",
+          }}
         >
-          Sign Up
-        </button>
+          <h2 className="text-xl font-black text-white mb-1">Create account</h2>
+          <p className="text-gray-500 text-sm mb-7">Join the fraud defense network</p>
 
-        <p className="mt-4 text-sm text-gray-400 text-center">
-          Already have an account?{" "}
-          <Link to="/login" className="text-orange-400">
-            Login
-          </Link>
-        </p>
+          {/* Name */}
+          <div className="relative mb-4">
+            <RiUserFill className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-600 text-sm" />
+            <input
+              placeholder="Full name"
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              className={`${inputClass} pl-11 pr-4`}
+              style={inputStyle}
+              onFocus={(e) => Object.assign(e.target.style, focusStyle)}
+              onBlur={(e) => Object.assign(e.target.style, blurStyle)}
+            />
+          </div>
 
+          {/* Email */}
+          <div className="relative mb-4">
+            <RiMailFill className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-600 text-sm" />
+            <input
+              type="email"
+              placeholder="Email address"
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              className={`${inputClass} pl-11 pr-4`}
+              style={inputStyle}
+              onFocus={(e) => Object.assign(e.target.style, focusStyle)}
+              onBlur={(e) => Object.assign(e.target.style, blurStyle)}
+            />
+          </div>
+
+          {/* Password */}
+          <div className="relative mb-6">
+            <RiLockPasswordFill className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-600 text-sm" />
+            <input
+              type="password"
+              placeholder="Password"
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+              className={`${inputClass} pl-11 pr-4`}
+              style={inputStyle}
+              onFocus={(e) => Object.assign(e.target.style, focusStyle)}
+              onBlur={(e) => Object.assign(e.target.style, blurStyle)}
+            />
+          </div>
+
+          <button
+            onClick={handleSignup}
+            disabled={loading}
+            className="w-full py-3.5 rounded-xl font-bold text-sm text-white flex items-center justify-center gap-2 transition-all duration-300 hover:scale-[1.02] active:scale-95 disabled:opacity-60"
+            style={{
+              background: "linear-gradient(135deg, #f97316, #ec4899)",
+              boxShadow: "0 0 25px rgba(249,115,22,0.3)",
+            }}
+          >
+            {loading ? (
+              <><RiLoader4Line className="animate-spin" /> Creating account...</>
+            ) : (
+              "Create Account"
+            )}
+          </button>
+
+          <p className="mt-6 text-xs text-gray-500 text-center">
+            Already have an account?{" "}
+            <Link
+              to="/login"
+              className="font-bold transition-colors duration-200"
+              style={{ color: "#fb923c" }}
+            >
+              Sign in
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   );
